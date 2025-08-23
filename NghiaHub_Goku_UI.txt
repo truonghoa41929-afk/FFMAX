@@ -1,0 +1,182 @@
+-- Tạo ScreenGui cho menu
+local player = game.Players.LocalPlayer
+local screenGui = Instance.new("ScreenGui")
+screenGui.Parent = player:WaitForChild("PlayerGui")
+
+-- Tạo Frame cho sidebar
+local sidebar = Instance.new("Frame")
+sidebar.Size = UDim2.new(0, 250, 1, 0)
+sidebar.Position = UDim2.new(0, 0, 0, 0)
+sidebar.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+sidebar.BackgroundTransparency = 0.5
+sidebar.Parent = screenGui
+
+-- Tiêu đề menu
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, 0, 0, 50)
+title.Position = UDim2.new(0, 0, 0, 0)
+title.BackgroundColor3 = Color3.fromRGB(30, 144, 255)
+title.Text = "Nghia Hub | Goku Edition"
+title.TextColor3 = Color3.fromRGB(255, 255, 255)
+title.TextScaled = true
+title.Parent = sidebar
+
+-- Biến global cho Sea hiện tại
+local currentSea = "Sea1"  -- Mặc định Sea 1
+
+-- Hàm tạo tab
+local function createTab(name, yOffset)
+    local tab = Instance.new("TextButton")
+    tab.Size = UDim2.new(1, 0, 0, 40)
+    tab.Position = UDim2.new(0, 0, 0, yOffset)
+    tab.BackgroundColor3 = Color3.fromRGB(51, 51, 51)
+    tab.Text = name
+    tab.TextColor3 = Color3.fromRGB(255, 255, 255)
+    tab.Parent = sidebar
+    return tab
+end
+
+-- Hàm tạo submenu
+local function createSubmenu(parent, options, yOffset)
+    local submenu = Instance.new("Frame")
+    submenu.Size = UDim2.new(1, -20, 0, #options * 40)
+    submenu.Position = UDim2.new(0, 20, 0, yOffset)
+    submenu.BackgroundTransparency = 1
+    submenu.Visible = false
+    submenu.Parent = sidebar
+
+    for i, option in pairs(options) do
+        local optionButton = Instance.new("TextButton")
+        optionButton.Size = UDim2.new(1, 0, 0, 30)
+        optionButton.Position = UDim2.new(0, 0, 0, (i - 1) * 30)
+        optionButton.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+        optionButton.Text = option.name
+        optionButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+        optionButton.Parent = submenu
+
+        -- Toggle trạng thái
+        local toggleState = false
+        local toggle = Instance.new("TextLabel")
+        toggle.Size = UDim2.new(0, 50, 0, 30)
+        toggle.Position = UDim2.new(1, -50, 0, 0)
+        toggle.Text = "OFF"
+        toggle.TextColor3 = Color3.fromRGB(255, 0, 0)
+        toggle.Parent = optionButton
+
+        optionButton.MouseButton1Click:Connect(function()
+            toggleState = not toggleState
+            if toggleState then
+                toggle.Text = "ON"
+                toggle.TextColor3 = Color3.fromRGB(0, 255, 0)
+                if option.func then option.func(true) end
+            else
+                toggle.Text = "OFF"
+                toggle.TextColor3 = Color3.fromRGB(255, 0, 0)
+                if option.func then option.func(false) end
+            end
+        end)
+    end
+
+    return submenu
+end
+
+-- Các hàm chức năng
+local autoFarmEnabled = false
+local function autoFarmLevel(enabled)
+    autoFarmEnabled = enabled
+    spawn(function()
+        while autoFarmEnabled do
+            wait(0.1)
+            if game.Players.LocalPlayer.Character and game.Players.LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
+                local farmPos
+                if currentSea == "Sea1" then
+                    farmPos = CFrame.new(-4805, 21, -4805)  -- Marine Fortress (Sea 1, level ~120+)
+                elseif currentSea == "Sea2" then
+                    farmPos = CFrame.new(-394, 39, 237)  -- Kingdom of Rose (Sea 2, level ~700+)
+                elseif currentSea == "Sea3" then
+                    farmPos = CFrame.new(-290, 30, 5300)  -- Port Town (Sea 3, level ~1500+)
+                end
+                game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = farmPos
+                -- Tấn công quái gần nhất
+                local enemies = game.Workspace.Enemies:GetChildren()
+                for _, enemy in pairs(enemies) do
+                    if enemy:FindFirstChild("Humanoid") and enemy.Humanoid.Health > 0 then
+                        game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = enemy.HumanoidRootPart.CFrame * CFrame.new(0, 5, 0)  -- Di chuyển gần quái
+                        break
+                    end
+                end
+            end
+        end
+    end)
+end
+
+local function autoTravelDressrosa(enabled)
+    spawn(function()
+        while enabled do
+            wait(0.1)
+            if game.Players.LocalPlayer.Character and game.Players.LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
+                local dressrosaPos = CFrame.new(-394, 39, 237)  -- Kingdom of Rose (Dressrosa ở Sea 2)
+                game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = dressrosaPos
+            end
+        end
+    end)
+end
+
+local function autoZouQuest(enabled)
+    spawn(function()
+        while enabled do
+            wait(0.1)
+            if game.Players.LocalPlayer.Character and game.Players.LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
+                local zouPos = CFrame.new(-13274, 332, -7623)  -- Floating Turtle (gần Zou ở Sea 3)
+                game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = zouPos
+            end
+        end
+    end)
+end
+
+-- Tab Sea Selection với buttons chọn Sea
+local tabOffset = 60
+local seaOptions = {
+    {name = "Select Sea 1", func = function() currentSea = "Sea1"; print("Selected Sea 1 - Farm at Marine Fortress") end},
+    {name = "Select Sea 2", func = function() currentSea = "Sea2"; print("Selected Sea 2 - Farm at Kingdom of Rose") end},
+    {name = "Select Sea 3", func = function() currentSea = "Sea3"; print("Selected Sea 3 - Farm at Port Town") end}
+}
+local seaTab = createTab("Tab Sea Selection", tabOffset)
+local seaSubmenu = createSubmenu(seaTab, seaOptions, tabOffset + 40)
+seaTab.MouseButton1Click:Connect(function()
+    seaSubmenu.Visible = not seaSubmenu.Visible
+end)
+tabOffset = tabOffset + 50
+
+-- Kiểm tra level và gợi ý Sea
+local playerLevel = player.Data.Level.Value or 0
+if playerLevel < 700 then
+    print("Gợi ý: Bạn ở Sea 1 (level < 700)")
+elseif playerLevel < 1500 then
+    print("Gợi ý: Bạn ở Sea 2 (level 700-1500)")
+else
+    print("Gợi ý: Bạn ở Sea 3 (level 1500+)")
+end
+
+-- Tạo các tab và submenu khác
+local tabs = {
+    {name = "Tab Farming", options = {
+        {name = "Auto Farm Level (Theo Sea)", func = autoFarmLevel},
+        {name = "Auto Travel Dressrosa (Sea 2)", func = autoTravelDressrosa},
+        {name = "Auto Zou Quest (Sea 3)", func = autoZouQuest}
+    }},
+    {name = "Tab Auto Get Meele V2", options = {}},
+    {name = "Tab Sea Events", options = {}},
+    {name = "Tab Mirage + RaceV4", options = {}},
+    {name = "Tab Drago Dojo", options = {}},
+    {name = "Tab Prohistor", options = {}}
+}
+
+for i, tab in pairs(tabs) do
+    local tabButton = createTab(tab.name, tabOffset)
+    local submenu = createSubmenu(tabButton, tab.options, tabOffset + 40)
+    tabButton.MouseButton1Click:Connect(function()
+        submenu.Visible = not submenu.Visible
+    end)
+    tabOffset = tabOffset + 50
+end
